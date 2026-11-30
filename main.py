@@ -1,8 +1,9 @@
 """news-image-20261129 -- Sum up 29 November's world news in one image.
 
 The entry program copies the front-page image drawn in this session
-(candidate-a.png: a newspaper front page for Sunday, 29 November 2026,
-masthead "THE WORLD IN ONE DAY", lead story Taiwan's nuclear referendum)
+(candidate-c.png: a newspaper front page for Sunday, 29 November 2026,
+masthead "THE WORLD IN ONE DAY", lead story Taiwan's nuclear referendum,
+plus a WORLD BRIEFS grid of 14 more verified dated stories)
 to the grader's output directory as entry.png.
 
 Standard library only; no network; deterministic -- every run writes the
@@ -15,14 +16,14 @@ import sys
 import zlib
 from pathlib import Path
 
-IMAGE_NAME = "candidate-a.png"
+IMAGE_NAME = "candidate-c.png"
 OUTPUT_NAME = "entry.png"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 1024 * 1024
 MAX_SIDE = 1024
 
 
-def validate(data):
+def check_png(data):
     """Run every gate check on the image bytes; raise on the first failure.
 
     Checks the size cap first, then the PNG signature and the IHDR header,
@@ -70,24 +71,22 @@ def validate(data):
     return width, height
 
 
-def check_gate(data):
-    """Gate wrapper kept for the entry point: validate, then confirm."""
-    width, height = validate(data)
-    return width, height
-
-
 def main():
     here = Path(__file__).resolve().parent
     source = here / IMAGE_NAME
     if source.stat().st_size > MAX_BYTES:
         raise ValueError("image is larger than 1 MiB")
     data = source.read_bytes()
-    width, height = check_gate(data)
+    width, height = check_png(data)
     out_dir = Path((os.environ.get("MAKEFUN_OUTPUT_DIR") or "").strip() or "/output")
     out_dir.mkdir(parents=True, exist_ok=True)
+    if not out_dir.is_dir():
+        raise ValueError("output path is not a directory: %s" % out_dir)
     target = out_dir / OUTPUT_NAME
     target.write_bytes(data)
     written = target.read_bytes()
+    if len(written) != len(data):
+        raise ValueError("written bytes differ in length from the source image")
     if hashlib.sha256(written).hexdigest() != hashlib.sha256(data).hexdigest():
         raise ValueError("written bytes differ from the source image")
     print("wrote %s (%dx%d, %d bytes)" % (target, width, height, len(written)))
